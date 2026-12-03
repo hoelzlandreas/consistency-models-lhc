@@ -15,7 +15,7 @@ env/
 .ipynb_checkpoints/
 .jupyter/
 
-# Experiment outputs, checkpoints, and large datasets
+# Experiment outputs, model weights & datasets
 runs/
 data/
 *.pt
@@ -27,10 +27,6 @@ data/
 *.hdf5
 *.zip
 *.tar.gz
-
-# TensorBoard / logs
-logs/
-*.log
 events.out.tfevents.*
 
 # LaTeX build artifacts
@@ -46,9 +42,10 @@ thesis/*.run.xml
 thesis/*.synctex.gz
 thesis/*.toc
 
-# OS & IDEs
+# OS & Editors
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 *.swp
+*~
