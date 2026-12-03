@@ -1,0 +1,154 @@
+\newpage 
+\section{Machine Learning Fundamentals}\label{Machine Learning Fundamentals}
+Machine learning develops statistical algorithms capable of learning from data. Over the decades, physicists have utilized and advanced machine learning frameworks in various applications, such as classification, regression, clustering, and generative models. Recent advancements in the field, driven by improvements in hardware computing power, software architectures like Transformers, and the increasing amount of data, have further accelerated the development and application of machine learning.
+
+This brief introduction to deep learning largely follows the lecture notes on modern machine learning for physics, given by Tilman Plehn at Heidelberg University \cite{plehn2022modern}.
+
+\subsection{Deep learning}
+Deep learning, a subset of machine learning, utilizes artificial neural networks to perform various tasks. Unlike traditional methods that require predefined features and patterns, neural networks can extract core patterns through a training process. Neural newtorks can be understoud as a fit function with a huge number of mobel parameters trying to approximate an underyling unknown function.
+\begin{align}
+    f_{\vartheta}(x) \approx  f(x)
+\end{align}
+
+%------------------------------------------------------------
+\subsubsection{Neural Networks}
+The key is to think of building blocks that can be combined to solve complex problems. Here The fundamental building block of neural networks is the artificial neuron.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/node.png}
+    \caption{Schematic of an artificial neuron. A neuron takes N inputs, denoted as $(x^1, \dots, x^m)$. Each input is multiplied by a corresponding scalar called a weight. The output is the sum of these weighted inputs, plus an additional bias term $b$, passed through an activation function $f$. Taken from \cite{artificalneuron}}
+
+\end{figure}
+\noindent
+\begin{align}
+    y = f\left(\sum_{i=1}^{m} w_i x_i + b\right)
+\end{align}
+The purpose of activation functions is to introduce non-linearity and will be discussed in more detail in Chapter \ref{acitvationfunctions}.  We can generalize the artificial neural to a multilayer perceptron unit (MLP) that has multiple outputs, each with different biases and weights.
+\begin{definition}\textbf{Multilayer Perceptron Unit (MLP)} \\
+    Let $W$ be a matrix of weights, $b$ the vector of biases, and $f$ the activation function. $x^{n}$ is the output of the $n$-th layer and $x^{n-1}$ is the input:
+    \begin{equation}
+        x^{n-1} \rightarrow x^{n} = \text{f}[W^{n}x^{n-1} + b^{n}]
+        \label{MLP}
+    \end{equation}
+\end{definition}
+Neural networks consist of many neurons that are arranged in layers $l = 0, \dots, L$. We define the input layer as the beginning layer, the intermediate layers as \textit{hidden layers}, and the last layer, which is the result of the network, as the output layer.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/MLP.png}
+    \caption{Schematic of a feed-forward neural network. Taken from \cite{RamonPeterWinterhalder}}
+\end{figure}
+\noindent
+Neurons in a given layer work in parallel, and neurons in subsequent layers work in series. We refer to such networks as feed-forward architectures. In a complete network process, the inputs $x$ are taken, and then all layers are computed sequentially, resulting in an output layer. The weights $w_i$ and bias $b$ resulting from all artificial neurons are the core of every neural network. They represent the tunable parameters that are adjusted by the learning algorithm. Each connection is weighted by a weight, and thus influences the output of the neuron.
+
+Parameters that are not adapted during the training algorithm, such as the number of hidden layers (depth of the network), and the number of neurons per layer (width of each layer), are called \textit{hyperparameters}.
+
+The idea behind this structure is that the last layers correspond to patterns that the network has learned, while the previous layers still capture fine sub-patterns. Instead of enforcing features and patterns, the network extracts the core pattern through a training process and an associated loss/scoring function.
+\subsubsection{Activation Functions}\label{activationfunctions}
+To model non-linear data, we need a non-linearity function in the neural network. Specifically, the equation 
+\ref{MLP} without an activation function is an affine transformation that forms a group. This means that chaining affine transformations together would only result in another affine transformation. To approximate non-linear data, the activation function is introduced and should fulfill these properties:
+\begin{enumerate}
+    \item Non-linearity
+    \item Differentiable on intervals for backpropagation algorithms and gradient descent (training)
+    \item Computationally inexpensive 
+\end{enumerate}
+The activation function must be differentiable so that the weights can be adjusted during the learning process. One of the most common activation functions is the Rectified Linear Unit (ReLU) function.
+\begin{definition}\textbf{Rectified Linear Unit (ReLU)} 
+\begin{align}
+    \text{ReLU}(x) = \max(0,x) = 
+    \begin{cases}
+            0, & \text{if } x \leq 0 \\ 
+            x, & \text{if } x > 0
+    \end{cases}
+\end{align}
+\end{definition}
+(Additionally, we also define the derivative of ReLU at $0$ to be $0$). ReLU has the property that it is computationally inexpensive, and neurons output zero and have zero derivatives for all negative inputs. This means that the neurons are not activated, and the weights are not updated during the training process. To overcome this disadvantage, we can use the Leaky ReLU function, which has a small slope for negative inputs.
+\begin{definition}\textbf{Leaky ReLU} 
+\begin{align}
+    \text{LeakyReLU}(x) =  \max(\alpha x,x) = 
+    \begin{cases}
+            \alpha x, & \text{if } x \leq 0 \\ 
+            x, & \text{if } x > 0
+    \end{cases} \quad \text{with} \  0 < \alpha \ll 1 
+\end{align}
+\end{definition}
+For binary classification tasks, we can use the sigmoid function that normalizes the output to a value between $0$ and $1$ and can be interpreted as a probability.
+\begin{definition}\textbf{Sigmoid} 
+\begin{align}
+    \text{sigmoid}(x) = \frac{1}{1 + \exp{(-x)}}
+\end{align}
+\end{definition}
+To generalize the sigmoid function to multi-class classification tasks, we can use the softmax function that normalizes the output to a value between $0$ and $1$ and can be interpreted as a probability.
+\begin{definition}\textbf{Softmax}
+\begin{align}
+    \text{softmax}(x_i) = \frac{\exp{(x_i)}}{\sum_{j=1}^{n} \exp{(x_j)}}
+\end{align}
+\end{definition}
+
+
+%------------------------------------------------------------
+\subsubsection{Training Neural Networks}
+The measure the difference between the predicted output and the desired output is called the loss function. It provides a metric that tells us how well the network is performing. 
+The Mean Squared Error (MSE) loss function is the most common loss function used in regression problems. It calculates the average of the squared differences between the predicted and actual values in the dataset. 
+\begin{definition}\textbf{Meas squared error (MSE) / l2 Loss}
+\begin{align}
+    L(y, \hat{y}) = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+\end{align}
+\end{definition}
+For binary classification tasks, we can use the Binary Crossentropy loss function. It calculates the cross-entropy loss between the predicted and actual values in the dataset. In detail is can be derived this Loss via KL-Divergence from likelihood-ratio loss
+\begin{definition}\textbf{Binary Cross Entropy (BCE)loss}
+\begin{align}
+    L(y, \hat{y}) = - \frac{1}{n} \sum_{i=1}^{n} y_i \log(\hat{y}_i) + (1-y_i) \log(1-\hat{y}_i)
+\end{align}
+\end{definition}
+\subsubsection*{Backpropagation}
+Backpropagation is a algorithm for training neural networks \cite{rumelhart1986learning}. 
+The algorithm repetatly updates the weights the network such that a lossfunction of the predicted output and the desired output is converging to (local) minimized value.  
+given an output we can compute the loss with respekt to the weights in the reverse dicrection as the netwoks output via the chain rule. 
+\begin{align}
+    \frac{\partial L}{\partial w_{ij}} = \frac{\partial L}{\partial y} \frac{\partial y}{\partial z}  \frac{\partial z}{\partial w_{ij}}
+\end{align}
+One way of using the gradient of the loss with respect to the weights is to update the weights in the direction of the negative gradient after every iteration:
+\begin{align}
+    \theta^{t+1}_j = \theta^{t}_j - \eta \frac{\partial L}{\partial \theta_j}
+\end{align}
+However, this approach is computationally expensive and leads to overall worse learning performance. An alternative is to accumulate the gradients for a given amout of data called "batches" and update the weights once after each batch. This approach is called \textit{mini-batch gradient descent}. 
+\begin{align}
+    \theta^{t+1}_j = \theta^{t}_j - \eta \left \langle \frac{\partial L}{\partial \theta_j}  \right \rangle_{batch}
+\end{align}
+during training process we can use mulitple times use the same data to update the weights. This is called an \textit{epoch}. 
+
+after Initializing the Network with random weights  $\theta \sim \mathcal{O}(1)$ a complete training protokoll consists calculating the forward pass of the network, computing the loss, backpropagating the gradients and updating the weights. This process is repeated until the loss converges. 
+
+since the loss function is not apriori konvex it is possible that the network only converges to a local minimum. We can overcome this problem by using mini-batch gradient descent and a advanced optimization algorithm such as Adam that include momentum and adaptive learning rates. Futhermore face we multiple of challenges such as overfitting, vanishing gradients and biased data that can be overcome by using regularization techniques will be disccussed in chapter [].
+
+%optimzier
+%overfitten
+
+
+%---------------------------------------------------
+\subsubsection{Transformer and Self-Attention}
+The Transformer is an architecture originally designed for various language processing tasks, such as translating sentences from one language to another \cite{vaswani2017attention}. Since its introduction, it has been successfully applied to a wide range of applications, including image recognition, speech recognition, and other domains. The core innovation of the Transformer is the self-attention mechanism, which enables the model to learn contextual relationships, such as those between words in a sentence, more effectively than previous approaches.
+\subsubsection*{Attention Mechanism}
+The attention mechanism \cite{vaswani2017attention} operates on three learnable matrices, $W^k$, $W^q$, and $W^v$, which are applied to input vectors $x_i$ (e.g., words in a sentence). These matrices transform the input vectors into keys, queries, and values, respectively:
+\begin{align}
+\text{keys: } k_i = W^k x_i, \quad \text{queries: } q_i = W^q x_i, \quad \text{values: } v_i = W^v x_i
+\end{align}
+The attention matrix $A_{ij}$ is computed by taking the dot product of the query and key vectors, scaled by the inverse square root of the dimension of the key and query vectors for numerical stability. The result is then normalized using the softmax function:
+\begin{align}
+A_{ij} = \text{Softmax}\left(\frac{q_i \cdot k_j}{\sqrt{d_k}}\right)
+\end{align}
+This attention matrix is applied to the value vectors, yielding a set of output vectors:
+\begin{align}
+y_i = \sum_j A_{ij} v_j
+\end{align}
+The attention matrix can be interpreted as encoding the contextual relationships between elements in a sequence; for example, in a sentence, the meaning of a word depends on its context within the sentence. The dot product measures the similarity between the query and key vectors, helping to identify the most relevant context for each word.Given that there are often multiple different ways to construct these relationships, the simple attention mechanism is extended to a multi-head attention mechanism. We define a number of heads $h$ and compute an independent attention matrix for each head. The resulting output vectors $y_i$ from each head are then concatenated:
+\begin{align}
+y_i = \text{Concat}(y_{i}^1, \dots, y_{i}^h)
+\end{align}After the attention mechanism, the output is passed through a fully connected feed-forward network, which further transforms the data. This architecture is powerful because it allows for parallel computation, significantly improving efficiency over previous sequential models like RNNs.
+\subsubsection*{Transformer Architecture}
+At its core, a Transformer consists of an encoder and a decoder. The encoder processes the input sequence and generates a representation that captures the relevant information, while the decoder takes this representation and generates the output sequence. Both the encoder and decoder are composed of multiple layers of self-attention mechanisms and feed-forward networks. The decoder also includes an additional attention mechanism that focuses on the output of the encoder, allowing it to condition the generated output on the entire input sequence. The Transformers ability to model complex dependencies between sequence elements and its efficiency in training make it a foundational model in modern machine learning.
+
+
+
+%https://medium.com/@cristianleo120/the-math-behind-transformers-6d7710682a1f#3c3d
+% A description of the methods used. Try to write this yourself instead of copy pasting it, to make sure you really understand what is happening. Try to stick as close as possible to the notation used in Tilmans lecture notes (otherwise he will insist that you change it later). \\

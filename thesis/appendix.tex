@@ -1,0 +1,355 @@
+\section{Appendix}
+\subsection{Hyperparameters}
+\begin{table}[H]
+    \small
+    \centering
+    \caption{CFM Hyperparameters of CFM on Z+Jets Dataset}
+    \begin{tabular}{l|c|c|c}
+        \toprule
+        \textbf{CFM Hyperparameters} & Z+1Jet Dataset & Z+2Jets Dataset & Z+3Jets  Dataset \\ \midrule
+        Input dim & 10 & 10 & 14 \\
+        Output dim & 9 & 9 & 13 \\
+        Network & Transformer & Transformer & Transformer \\
+        Embedding dim & 64 & 64 & 128 \\
+        Feedforward dim & 256 & 256 & 512 \\
+        Decode layers & 6 & 6 & 6 \\
+        Encoder layers & 1 & 1 & 6 \\
+        Self attention Heads & 4 & 4 & 4 \\
+        Model parameters & 450K & 450K & 2.7M \\ \midrule
+        Loss & MSE & MSE & MSE \\
+        Batch size & 16384 & 16384 & 8192 \\
+        LR Scheduling & Cosine annealing & Cosine annealing & Cosine annealing \\
+        Learning rate & 3e-4 & 3e-4 & 1e-4 \\
+        Epochs & 300 & 300 & 500 \\
+        Training Events & 1M & 1M & F \\ \midrule
+        Generated Events & 1M & 1M & F \\
+        ODE Solver & \verb!scipy.solve_ivp! & \verb!scipy.solve_ivp! & \verb!scipy.solve_ivp! \\
+        ODE setting atol: & 1.0e-06 & 1.0e-06 & 1.0e-06 \\
+        EULER & 1.0e-3 & 1.0e-3 & 1.0e-3 \\ \hline
+    \end{tabular}
+    \label{CFMhyperparameters}
+\end{table}
+
+
+
+\begin{table}[H]
+    \small
+    \centering
+    \caption{CM Hyperparameters of CFM on Z+Jets Dataset}
+    \begin{tabular}{l|c|c|c}
+        \toprule
+        \textbf{CM Hyperparameters} & Z+1Jet Dataset & Z+2Jets Dataset & Z+3Jets  Dataset \\ \midrule
+        Input dim & 10 & 10 & 14 \\
+        Output dim & 9 & 9 & 13 \\
+        Network & Transformer & Transformer & Transformer \\
+        Embedding dim & 64 & 64 & 128 \\
+        Feedforward dim & 256 & 256 & 512 \\
+        Decode layers & 6 & 6 & 6 \\
+        Encoder layers & 1 & 1 & 6 \\
+        Self attention Heads & 4 & 4 & 4 \\
+        Model parameters & 450K & 450K & 2.7M \\ \midrule
+        Loss & MSE & MSE & MSE \\
+        Batch size & 16384 & 16384 & 8192 \\
+        LR Scheduling & Cosine annealing & Cosine annealing & Cosine annealing \\
+        Learning rate & 3e-4 & 3e-4 & 1e-4 \\
+        Epochs & 300 & 300 & 500 \\
+        Training Events & 1M & 1M & F \\ \midrule
+        Generated Events & 1M & 1M & F \\
+        ODE Solver & \verb!scipy.solve_ivp! & \verb!scipy.solve_ivp! & \verb!scipy.solve_ivp! \\
+        ODE setting atol: & 1.0e-06 & 1.0e-06 & 1.0e-06 \\
+        EULER & 1.0e-3 & 1.0e-3 & 1.0e-3 \\ \hline
+    \end{tabular}
+    \label{CMhyperparameters}
+\end{table}
+
+
+
+\begin{table}[h]
+    \centering
+    \caption{Hyperparamters of Classification model for conditional flow matching and consitency model gen. data }
+    \begin{tabular}{l|cc}
+    \toprule
+    \textbf{Hyperparameters}      & \multicolumn{2}{c}{CFM,CM and Training Dataset } \\ \hline
+                        & Classification Z+1Jet                   & Classification Z+2Jets             \\ \midrule
+    Network             & MLP                   & MLP            \\                  
+    Input dim           & 10                     & -              \\
+    Layers              & 8                     & -              \\
+    Hidden dim          & 265                  & -            \\
+    Model parameters    & 529.409                & -          \\ \midrule
+    Learning rate       & 1e-4                  & -           \\
+    Batch size          & 1.024                   & -            \\
+    Activation function & ReLU                  & -           \\
+    Loss                & MSE                   & -            \\ \midrule
+    Training Data       & 6Mil(3Mil Data, 3Mil gen)                  &  \\     
+    regularisation      & Early stopping                      &\\ 
+    epochs              & 500                   & -            \\\hline
+    \end{tabular}
+\end{table}
+
+
+
+
+\subsection{Mathematics}
+
+\subsubsection*{Invariant Z Mass Calculation}
+To calculate the invariant mass of the two leading leptons in the event, we use:
+\begin{align}
+M_{ll}^2 = E_{ll}^2 - \vec{p}_{ll}^2
+\end{align}
+Since the leptons are treated as massless, we use $E_l = |p_l|$. Given the geometric relationship for the transverse momentum: $p_T = p \sin(\theta)$, where $\theta$ is the polar angle, we can write the expression for the invariant mass as:
+
+\begin{align}
+    M_{ll}^2 = 2 P_{t,1}P_{t,2} \left(\frac{1}{\sin(\vartheta_1) \sin(\vartheta_2)} \right.  \left. - \cos(\varphi_1 - \varphi_2)  - \frac{1}{\tan(\vartheta_1) \tan(\vartheta_2)} \right)
+    \label{M_ll_1}
+\end{align}
+Using the relationship between $\eta$ and $\vartheta$:
+\begin{align}
+\sinh(\eta) = \frac{1}{\tan (\vartheta)} \quad \cosh(\eta) = \frac{1}{\sin(\vartheta)}
+\end{align}
+and hyperbolic trigonometric identities we can rewrite eq \ref{M_ll_1}, we obtain:
+\begin{align}
+M_{ll}^2 = 2 P_{t,1}P_{t,2} \left(\cosh(\eta_1 - \eta_0) - \cos(\varphi_1 - \varphi_2)\right)
+\end{align}
+
+\subsubsection*{CFM Theorem 1}
+give a vectorfield $v_t(x|x_1)$ that generates the coditional probablity path $p_t(x|x_1)$, for any $q(x1)$ the marginal vector field $v_t$ generated the  marginal probability path $p_t$. Meaning $v_t$ $p_t$ satisfy the continuity equation 
+\begin{align}
+\frac{d}{dt}p_t(x) &= \int \left(\frac{d}{dt}p_t(x|x_1)\right)q(x_1)dx_1 
+= - \int \text{div}\left(v_t(x|x_1)p_t(x|x_1)\right)q(x_1)dx_1 \\
+&= - \text{div}\left(\int v_t(x|x_1)p_t(x|x_1)q(x_1)dx_1\right) 
+= - \text{div}\left(v_t(x)p_t(x)\right) \qquad \boxed{}
+\label{PROOF1}
+\end{align}
+
+
+
+
+
+
+
+
+
+
+\section*{(potentially) interesting stuff}
+\begin{itemize}
+    \item https://arxiv.org/abs/2310.14189 ML paper from the CM inventors
+    \item https://arxiv.org/pdf/2309.05704 Physics paper applying CM to detector simulations
+    \item https://arxiv.org/abs/2312.05440 ML paper from the Koethe group for CM neural posterior estimation
+    \item https://github.com/openai/consistency\_models github repo from the CM paper 
+    \item https://arxiv.org/pdf/2405.18407
+    \item https://arxiv.org/abs/2305.16774v1 class reweighting
+\end{itemize}
+
+
+
+%\section{ToDo}
+%In absteigender Dringlichkeit
+%\begin{itemize}
+%    \item  Classifier implementieren zwischen CFM-Data, CM-Data, CFM-CM. Wenn Classifier trainiert ist auswerten. Dazu predictions fuer alle Datenpunkte beider Klassen ausrechnen und Roc-Curve plotten und AUC berechnen. Und ein histogram der predictions fuer die beiden Klassen. (Siehe Tutorial von letztem Semester zu den Classifiern)
+%    \item Toy model section ordentlich dokumentieren. Was haben wir genau gemacht? Tabelle oder Text mit allen Hyperparametern. Wie viele Train-Datenpunkte, wie viele Iterations Training, network parameter, training parameter, wie viele Samples genereiert, wie wurden die metriken berechnet etc
+%    \item Anfangen distillation in die codebase zu implementieren
+%\end{itemize}
+
+
+
+
+Defussion models are charakterised by two procedurs: forwar process and backward process
+
+iterative steps from noise to data
+REverse process
+Forward process
+Training
+Generation 
+
+we only have samples we dont know the p -> q while on having samples from q. we can show this is enoungh to charakterise the distribution.
+
+
+
+
+\subsection*{CFM Jet+1}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=2, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=3, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=4, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=5, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=6, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=7, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=8, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=9, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \caption{CFM JET+1}
+\end{figure}
+
+\subsection*{CFM Jet+2}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=2, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=3, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=4, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=5, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=6, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=7, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=8, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=9, width=\textwidth]{figures/CFM+2Jets/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \caption{CFM JET+2}
+\end{figure}
+
+
+\begin{figure}[H]
+    \captionsetup{box=colorbox,boxcolor=caption,slc=off}
+    \caption{CM Reweighted plots}
+    \centering
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=4, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=5, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=6, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=7, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=8, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=9, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \vskip\baselineskip
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=10, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=11, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[page=12, width=\textwidth]{figures/evaluation_plots_class.pdf}
+    \end{subfigure}
+\end{figure}
+
+
+\begin{table}[h]
+    \centering
+    \caption{Mean Sample Time and Standard Deviation for Different Models}
+    \begin{tabular}{c|c}
+        \hline
+        \textbf{Model} & \textbf{Sample Time (s)} \\
+        \hline
+        CFM & $493.9 \pm 1.0$ \\ \midrule
+        CM+1 & $10.38 \pm 0.03$ \\
+        CM+2 & $20.78 \pm 0.05$ \\
+        CM+3 & $31.13 \pm 0.06$ \\
+        CM+4 & $41.52 \pm 0.12$ \\
+        CM+5 & $51.94 \pm 0.14$ \\
+        CM+6 & $62.37 \pm 0.18$ \\
+        CM+7 & $72.69 \pm 0.11$ \\
+        CM+8 & $83.01 \pm 0.15$ \\
+        CM+9 & $93.52 \pm 0.19$ \\
+        CM+10 & $103.63 \pm 0.09$ \\
+        CM+11 & $114.14 \pm 0.14$ \\
+        CM+12 & $125.05 \pm 0.16$ \\
+        CM+13 & $135.24 \pm 0.13$ \\
+        CM+14 & $145.80 \pm 0.15$ \\
+        CM+15 & $155.95 \pm 0.26$ \\
+        \hline
+    \end{tabular}
+    \label{tab:mean_sample_time_std_dev}
+\end{table}
+
+\section{Danksagung}
+ich bin sehr dankbar dafür, dass Tilman Plehn mir die Möglichkeit gegeben hat, in der Forschungsgruppe mitzuarbeiten. Es war für mich nicht nur interessant, einen ersten tatsächlichen Einblick in die Forschung zu bekommen, sondern auch die Erfahrung hat mich tief beeindruckt. Besonders dankbar bin ich dafür, dass ich mit Nathan Huetsch zusammenarbeiten konnte. Nathan hat mir bei vielen Problemen geholfen, zahlreiche Fragen beantwortet und war gleichzeitig eine Person, zu der ich aufschaue – eine Inspiration, wie ich mich weiterentwickeln möchte.
+Ich bin auch dankbar für die Forschungsgruppe, die trotz meiner kurzen und eher unscheinbaren Arbeit häufig nachgefragt und Interesse gezeigt hat. Ich habe mich sehr willkommen gefühlt und es war mir eine Ehre, von so vielen intelligenten und inspirierenden Menschen umgeben zu sein.
+Ich möchte mich bei Marius, Dominik, Valentin, Roman und Jan bedanken für die gemeinsame Zeit im Studium. Ich werde mein Leben lang auf diese Zeit zurückblicken und im kern  an euch denken. Ebenso bin ich meinen Freunden aus der Heimat sehr dankbar.
+Besonders möchte ich meiner Familie für ihre Unterstützung danken: meiner wunderbaren Mutter und meinen liebevollen Geschwistern. Auch meinem Vater möchte ich danken, der all das nicht mehr miterleben konnte, aber immer in meinen Gedanken bei mir ist. 

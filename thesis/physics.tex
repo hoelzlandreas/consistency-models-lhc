@@ -1,0 +1,113 @@
+\newpage
+
+%------------------------------------------------------------
+\section{Particle Physics Fundamentals}\label{Particle Physics Fundamentals}
+
+\begin{minipage}[t]{0.48\textwidth}
+    \subsection{Standard model}
+    The Standard model (SM) of particle physics describes three of the four fundamental forces: electromagnetic, weak and strong interaction and classfies all known elemntary particles. The standard model is formlated as quantum field theory and the Lagrangiern allows to make predictions for particles collsions in search for for new particles. The SM is symetric under Poincaré Group and  the  the gauge group 
+    \begin{equation}
+        SU(3)_C \times SU(2)_L \times U(1)_Y
+    \end{equation}
+    The particles are divided into two classes: fermions (half-integer spin particles) and bosons (integer-spin). The fermions are further divided into quarks and leptons that make up mattter. The bosons are the force carriers of the fundamental forces. Photons mediate the electromagnetic interaction i.e force between electrially charged particles, glueons mediate the strong interaction and charged W and Z-bosons mediate the weak interaction. 
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\linewidth]{figures/SM.png}
+        \caption{Standard model of Paricle physics with all elemerary paricles taken from \cite{standard_model_elementary_particles}}
+        \label{fig:enter-label}
+    \end{figure}
+\end{minipage}
+
+
+
+
+\subsection{LHC Framework}
+
+Particle colliders, such as the Large Hadron Collider (LHC), can be understood as powerful microscopes observing particles and their properties. However, it's important to note that the LHC does not directly observe the fundamental processes themselves. Instead, it detects the byproducts of these processes. The collisions generate a variety of particles, and the  multipurpose detectors such as ATLAS, LHCb, and ALICE. record the final-state particles and their properties, providing indirect evidence of the underlying interactions. 
+
+These particles are then identified by the LHC’s various subdetectors, each specifically designed to measure different types of particles and their respective properties: 
+\begin{itemize}
+    \item \textbf{Tracking Detectors}: Trakcs the trajectories of charged particles by meassuring the curvature of the particles in a magnetic field.
+    
+    \item \textbf{Electromagnetic Calorimeters}: Meassures path and energy of parctle that interact electromagnetically producing electromagnetic showers, such as electrons and photons.
+    \item \textbf{Hadronic Calorimeters}:  Meassures the energy of paricles that interact strongly like protons, neutrons and pions.
+    \item \textbf{Muon Detectors}: Specialized detectors are dedicated to identifying and measuring muons, which are highly penetrating particles capable of passing through first layers of the detector without showering.
+\end{itemize}
+
+With the energy and momentum of the particles measured, physicists can reconstruct the properties of the initial collision products and infer the underlying processes. This reconstruction process is crucial for interpreting the data and extracting meaningful information about the fundamental interactions occurring at the LHC.
+
+
+\subsection{Kinematic Observables}
+
+We use the symmetry of particle collisions and the geometry of the detector to define useful kinematic observables. The four-momentum of a particle is represented as:
+\begin{align}
+    p = (E, p_x, p_y, p_z), 
+\end{align}
+where \( E \) is the energy and \( p_x, p_y, p_z \) are the momentum components in Cartesian coordinates. The Paricles cross sections are invariant under rotation around the collision beam axis. Thus, we parameterize the transverse momentum of a particle as:
+\begin{align}
+    p_T = \sqrt{p_x^2 + p_y^2},
+\end{align}
+and define the azimuthal angle \( \phi \) around the beam axis.
+
+The invariant mass \( m \), which is Lorentz invariant, is given by:
+\begin{align}
+    m = \sqrt{E^2 - |p|^2},
+\end{align}
+where \( |p| \) is the magnitude of the three-momentum. Since collisions take place in the center-of-mass frame of the proton-proton (pp) system, but not necessarily in the center-of-mass frame of the colliding partons, the final states of processes like \( pp \to 2 \, \text{jets} + X \) are often Lorentz-boosted along the beam direction. To describe this, we express the jet angle in terms of rapidity:
+\begin{align}
+    y = \frac{1}{2} \ln \left( \frac{E + p_z}{E - p_z} \right),
+\end{align}
+The diffrences of rapidity are Lorentz invariant under Lorentz boosts along the beam axis. 
+
+Typically, the jet mass resulting from hadronization is small compared to the jet energy. In such cases, we use the pseudorapidity \( \eta \), defined as:
+\begin{align}
+    \eta = - \ln \left( \tan \left( \frac{\theta}{2} \right) \right),
+\end{align}
+where \( \theta \) is the polar angle relative to the beam axis.
+
+Using these definitions, we obtain a set of kinematic observables that are invariant under Lorentz transformations along the beam axis and under rotation:
+\begin{align}
+    p = (m, p_T, \eta, \phi).
+\end{align}
+We can reconstruct the components of the four-momentum using the following equations:
+\begin{align}
+    p_x = p_T \sin(\phi), \quad p_y = p_T \cos(\phi), \quad p_z = p_T \sinh(\eta), \quad E = \sqrt{m^2 + |p|^2}.
+\end{align}
+
+
+
+\subsection{Drell-Yan Process at the LHC}
+
+The Drell-Yan process is a fundamental mechanism in high-energy physics that describes the production of a lepton pair in hadron-hadron collisions. First proposed by Sidney Drell and Tung-Mow Yan in 1970, this process serves as a tool to probe the internal structure of hadrons through the annihilation of quark-antiquark pairs \cite{drell1970massive}. It is a dominant process in particle collisions, and achieving a high-precision understanding of it is crucial for many applications, including those discussed in this thesis. Specifically, we use a dataset of \( Z + \text{Jets} \) events for machine learning tasks.
+
+The Drell-Yan process for \( Z \)-boson production and subsequent decay into an electron-positron pair can be represented as:
+\begin{align}
+    pp \to Z \to e^+ e^-,
+\end{align}
+where the proton-proton collisions occur at a center-of-mass energy of 13 TeV. The mass and decay width of the \( Z \)-boson are:
+\begin{align}
+    M_Z = 91.19 \, \text{GeV}, \qquad \Gamma_Z = 2.44 \, \text{GeV}.
+\end{align}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Feynmann.png}
+    \caption{Leading-order Feynman diagram for the Drell-Yan process. Taken from \cite{bartels2020atlas}}
+    \label{feynman_diagram}
+\end{figure}
+
+The leading-order (LO) contribution to the Drell-Yan process involves the annihilation of a quark and an antiquark into a virtual photon (\( \gamma^* \)) or a \( Z \)-boson, which subsequently decays into a lepton pair, as shown in Fig. \ref{feynman_diagram}. This process is of significant interest not only at LO but also at higher-order corrections. In particular, next-to-leading order (NLO) quantum chromodynamics (QCD) corrections, including gluon radiation and quark-gluon interactions, play a critical role in making precise predictions for cross sections and other observables.  We use a dataset of \( Z \to \mu^+\mu^-  + \text{Jets} \) events to train and evaluate the generative models in this thesis.
+
+
+
+
+%One of the most important procces in proton collisions is the Drell-Yan preocces. Er kommt oft vor und wir müssen ihn genau verstehen weil oft auch im hintergrund stattfindet.
+%When a quark and antiquark from a porton then can anihialte into a virtual photon or Z-boson that decays into a lepton pair. 
+
+%In 1979, the Nobel Prize in Physics was awarded jointly to Sheldon Lee Glashow, Abdus Salam and Steven Weinberg “for their contributions to the theory of the unified weak and electromagnetic interaction between elementary particles, including, inter alia, the prediction of the weak neutral cur- rent” [10]. Five years later, in 1984, the Nobel Prize in Physics was awarded jointly to Carlo Rubbia and Simon van der Meer “for their decisive contributions to the large project, which led to the dis- covery of the field particles W and Z, communicators of weak interaction” [11]. 
+
+
+

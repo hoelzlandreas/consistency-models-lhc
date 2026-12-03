@@ -1,0 +1,30 @@
+\newpage
+\section{Introduction}
+The Large Hadron Collider (LHC) at the European Organization for Nuclear Research (CERN) in Geneva, Switzerland, is a proton-proton (pp) collider designed for center-of-mass energies up to $\sqrt{s} = 14$ TeV with a luminosity of $\mathcal{L} = 10^{34} \text{ cm}^{-2} \text{ s}^{-1}$ \cite{atlas2023atlas}. High-energy collisions at the LHC, observed by the multi-purpose ATLAS detector, led to the discovery of the Higgs boson in 2012, marking a significant milestone in the completion of the Standard Model (SM) of particle physics \cite{aad2012observation}.
+
+However, several fundamental physics questions, including the baryon asymmetry of the universe, cosmological inflation, dark matter, and neutrino oscillations and masses, remain unexplained, indicating the need for theories beyond the Standard Model \cite{beacham2019physics}. As particle physics research is moving away from testing predefined models, Data-driven approaches might address the unanswered questions.
+
+With the ongoing LHC Run 3 and the High Luminosity Run scheduled for 2029, the collider is expected to produce significantly more data than in previous runs \cite{apollinari2017high}. This data increase will enable more precise measurements within the SM and may also lead to the discovery of physics beyond the Standard Model. Thus, a systematic understanding of all recorded data is crucial for the future of LHC research.
+
+To interpret LHC measurements, Monte Carlo simulations are used to predict observed LHC events \cite{bothmann2019event}. These simulations, which include event generation based on the Lagrangian and Quantum Field Theory, and detector simulations that describe particle interactions with the detector, are essential for verifying our understanding of underlying physics, as illustrated in Fig. \ref{LHCchain}. However, the computational expense of current simulations is a significant challenge, especially given the anticipated data output from the high-luminosity LHC \cite{javurkova2021fast}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/intro.png}
+\caption{Illustration of the LHC simulation chain. Figure taken from \cite{butter2022generative}.}
+\label{LHCchain}
+\end{figure}
+
+Recent advancements in computing power, software architectures like Transformers \cite{vaswani2017attention}, and the increasing volume of data suggest that novel machine learning tools have the potential to revolutionize research at the LHC \cite{butter2022generative}. ML can be applied at every stage of data analysis, from anomaly detection to rapid event identification \cite{butter2022generative}.
+
+The primary advantages of machine learning and neural networks are their speed once trained, flexibility in being trained on both simulated and real data, and capability to solve inverse problems, such as unfolding, which involves correcting distorted events caused by finite resolution and limited detector acceptance to recover their underlying true distribution \cite{backes2024unfolding}.
+
+Among ML approaches, generative models offer the most potential for enhancing high-energy physics simulations. In Event generation Deep learning methods can improve both the accuracy and speed of simulations \cite{butter2023generative, butter2021ganplifying, bieringer2022calomplification} .
+
+Generative models in high-energy physics must meet criteria of (i) precision, (ii) full uncertainty control, and (iii) speed. Classical generative network architectures, such as variational autoencoders (VAEs) \cite{doersch2016tutorial} and generative adversarial networks (GANs) \cite{goodfellow2020generative} are fast, but have not yet achieved the precision required by LHC experiments. Recent advances point to novel generative models like Denoising Diffusion Probabilistic Models (DDPMs) and Conditional Flow Matching (CFM) as the most promising candidate for event generation \cite{butter2022generative, lipman2022flow, ho2020denoising}.
+
+Diffusion models are state-of-the-art in generation tasks but depend on an iterative sampling process that slows down generation. This limitation is particularly problematic for real-time analysis applications and when large sample volumes are required. To overcome this bottleneck, this thesis explores the use of Consistency Models, a new class of generative models capable of producing high-quality samples in a single step \cite{song2023consistency, song2023improved}. Consitency Models are designed for one-step generation but can also perform multi-step sampling, allowing a flexible trade-off between sample quality and speed \cite{song2023consistency}. We benchmark this model by generating Z+Jets events at the LHC, a particularly challenging task for particle physics simulations.
+
+Finally, we evaluate both trained models using 1-dimensional metrics and a classifier metric to quantify performance and diagnose potential failure modes of generative models. We demonstrate the advantages of the Consistency Model over Conditional Flow Matching, showing that the Consistency Model can produce competitive results in terms of both sample quality and generation speed.
+
+The remainder of this thesis is organized as follows. In Chapter \ref{Particle Physics Fundamentals}, we introduce the fundamentals of particle physics. Chapter \ref{Machine Learning Fundamentals} covers the basics of machine learning. In Chapter \ref{Novel Generative Networks}, we introcude the theoretical background of two generative models: Conditional Flow Matching and the Consistency Model. The experimental results on the Z+Jets Dataset are presented in Chapter \ref{Experiments}. Finally, in Chapter \ref{Conclusion}, we summarize the results and discuss future work for Consitency Modes for LHC physics.

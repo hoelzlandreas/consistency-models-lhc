@@ -1,0 +1,381 @@
+\newpage
+\section{Experiments}\label{Experiments}
+% This is most important for the moment to document what we are doing and how it is progressing. \\
+This chapter focuses on the results obtained from training a Consistency Model on LHC events. We first introduce the benchmark model, CFM, using the Z boson as the main dataset. Then, we explain our specific Consistency Model architecture and the obtained results. Additionally, in Sec. 4.4, we demonstrate how classifiers can be utilized to evaluate the performance of generative models. We summarized our results in Sec. 4.5 and discuss the implications of our findings.
+\subsection{Dataset}
+The Conditonal flow matching and the Consistency Models are trained on unweighted events at the hadronization level. Detector effects (e.g., reconstruction errors) are excluded because they tend to soften sharp phase space features. Meaning that our method will perform even better on reconstructed objects. We chose a dataset involving the production of leptonically decaying Z bosons, associated with a variable number of QCD jets, because its a challenging benchmark process for LHC events. The neural networks have to learn an extremely sharp Z resonance peak, and the QCD effects on jets mulitple the difficulty of the task. The dataset is defined as:
+\begin{align}
+    pp \to Z_{\mu\mu} + \{1,2,3\} \ \text{Jets}
+\end{align}
+
+This dataset is simulated with SHERPA 2.2.10, consisting of 5.4M events (4.0M + 1.1M + 300k \cite{10.21468/SciPostPhys.7.3.034}) at 13 TeV. We use CKKW \cite{catani2002qcd} merging to generate events with up to three jets, including ISR, parton shower, and hadronization, but no pile-up. The final state of the training sample is defined using the FastJet 3.3.4 \cite{cacciari2012fastjet} with the anti-$k_T$ algorithm \cite{cacciari2012fastjet}. We use a typical cutoff:
+\begin{align}
+    p_{T,j} > 20 \ \text{GeV} \quad \text{and} \quad  \Delta R_{jj} > 0.4
+\end{align}
+where $p_{T,j}$ is the transverse momentum of the jet, and $\Delta R_{jj}$ is the separation between two jets in the detector, defined as:
+\begin{align}
+    \Delta R_{jj} = \sqrt{\Delta \Phi_{jj}^2 + \Delta \eta_{jj}^2}
+\end{align}
+Here, $\Delta \Phi$ and $\Delta \eta$ are the differences in azimuthal angle and pseudorapidity between two jets, respectively. 
+
+The jets and muons are ordered by transverse momentum $p_T$. Since jets have a finite invariant mass, our final state dimensionality is three for each muon, plus four degrees of freedom per jet, i.e., 10 dimensions for $Z + 1$ Jet, 14 dimensions for $Z + 2$ Jets, and 18 dimensions for $Z + 3$ Jets.
+\begin{align}
+    \text{leptons:} &\{ p_T, \eta, \phi \} \\
+    \text{Jets:} &\{ p_T, \eta, \phi, m \}
+\end{align}
+We examine multiple datasets with increasing numbers of jets because the task of reconstructing the Z resonance becomes increasingly difficult, and we are interested in later assessing the scaling capability of the Consistency Models with increasing complexity.
+
+Momentum conservation is not guaranteed, as some final-state particles might escape detection (e.g., due to the jet algorithm). Since the global azimuthal angle is a symmetry of LHC events, we train on azimuthal angles relative to the muon, thus reducing the dimensionality to 9, 13, and 17 dimensions. The jets and muons are each ordered by transverse momentum.
+
+%----------------------------------------------------
+\subsubsection*{Preprocessing}
+Proprocessing is a crucial step in the training of neural networks. This accelerates the training process and improves the performance of the model. Processing is reserfable and later on the output is transformed back to the original form. 
+We already reduced the dimensionality of the data due to the global rotational symmetry of the detector. Note that Each lepton or reconstructed jet is represented by a 4-vector:
+\begin{align}
+    \{ p_T, \eta, \phi, m \}
+\end{align}
+Since we can extract a global threshold in jet $p_T$, we represent the variables in terms of:
+\begin{align}
+    p_T = \log(p_T - p_{T,\text{min}})
+\end{align}
+to approximate a Gaussian shape, matching the Gaussian latent space distribution of the generative model. Since the global azimuthal angle is a symmetry of LHC events, we train on azimuthal angles relative to the muon with the largest transverse momentum, within the range of $\Delta \phi \in [-\pi, \pi]$. A transformation into $\Delta \phi = \text{artanh}(\Delta \phi / \pi)$ leads to an approximately Gaussian distribution. For all phase space variables, we apply a centralization and normalization step:
+\begin{align}
+    \tilde{q}_i = \frac{q_i - \bar{q}_i}{\sigma(q_i)}
+\end{align}
+since neural networks tend to work better with normalized values $\sim \mathcal{O}(1)$
+\subsection{Training Conditional Flow Matching}
+The networks are implemented using PyTorch
+\cite{paszke2019pytorch} 
+with the ADAM \cite{kingma2014adam} optimizer 
+and a cosine annealing learning rate schedule. For the CFM diffusion network, we follow the setup described in Chapter 3 of CFM. The hyperparameters of the networks are described in the tabel \ref{CFMhyperparameters}. We used a Transformer network implemented in PyTorch.
+\subsubsection*{Training details} We first trained the CFM on the $Z+1$Jet dataset and conclueded that transformers perform better than MLPs. The MLPs version needed way more parameters and longer training time. the features are more washed out. We adjust the networks with an increasing number of jets due to the rising complexity and dimensionality of the data. 
+we chose a linear trajectory from noise to data \ref{cfmtrajek}. 
+\subsubsection*{Results}
+In Fig We show the kinematic distributions for our training data ("Train"), generated data of the CFM model with Transformer architecture ("TraCFM") and the overall dataset ("True"). We train exclusively on the Z boson datase with a specific jet number $Z + \{ 1,2,3\}$. Additionally we plot the divation from the Training date using $\frac{p_{model}}{p_{train}}$ and expressed as a percentage: 
+\begin{align}
+    \delta \% = 100 \frac{|Model - Truth|}{Truth}
+\end{align}
+Note that $Z+1Jets$ is 9 dimensional but we only plot the one example plot for the 1d histrogams and look at reconstructed objetcts like $M_ll$ and look at correlations $\eta_1 -\eta_2$. The full kinematic distributions can be found in the appendix. 
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=6, width=\textwidth]{figures/CFM/1d_hist_CFMepoch_0.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM/M_ll_epochs_0_CFM.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM+2Jets/deltaR_jl_jm_epoch_0.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM+2Jets/M_ll_epochs_0_CFM.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM+3Jets/deltaR_jl_jm_epoch_0.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CFM+3Jets/M_ll_epochs_0_CFM.pdf}
+    \end{subfigure}
+    \caption{CFM generated data for Z+1Jets (top), Z+2Jets (middle) and Z+3Jets (bottom) on 1Mil. events}
+\end{figure}
+\noindent
+\textbf{Z+1Jets:} Here, the transverse momentum are learned with high precision. However, the tails show deviations from the true value. We could track the uncertainty by implementing Bayesian network to better controle the uncertainty. The Z-peak resonance as well as the $\Delta \phi$ distribution are as well learned. We see that Conditional Flow Matching (CFM) is capable of capturing the full complexity for $Z + 1$Jets. We can also examine the correlations, such as the $\eta_{l1}-\eta_{l2}$ bottem left in fig plane and the difference in the phi angles, and see that these are learned with high precision. 
+
+\textbf{Z+2Jets} 
+The CFM is here  trained on a more challening dataset with two jets. for events with more than one jet, QCD effects cause an enhancement of the rate when the two jets are close to eachother. At the same time, there is a cutoff in the angular separation $R_{ij}$ imposed in the jet algorithm. This again leads to a very sharp feature. We can observer that the CFM does not correctly learn the $\Delta R_{ij}$ distribution and fails to represnt the Sharp cutoff, wich is a typicall failure of generative models.  Note that $\Delta R_{ij}$ for this failure mode there is already workourd called \textit{magic transformation} that can be applied to the data.  
+
+\textbf{Z+3Jets} 
+The CFM is here  trained on a more challening dataset with two jets. As already mentioned we use this model as Benchmark and as Teachmodel for the Consistency model. 
+
+
+
+
+
+
+
+
+%------------------------------------------------------------
+\subsection{Training Consistency Models}
+\textbf{Architektur} The network is also implemented using PyTorch \cite{paszke2019pytorch}  and ADAM with a one-cycle learning rate schedule.The hyperparameters can be seen in the table . We adjust the networks with an increasing number of jets due to the rising complexity and dimensionality of the data. For the network parameterization
+\begin{align}
+    f_\vartheta = c_{skip} (t)x + c_{out}(t) F_{\vartheta}(x(t),t) 
+\end{align}
+we choose
+\begin{align}
+    c_{\text{skip}}(t) = \frac{\sigma^2_{data}}{(t-\epsilon)^2 + \sigma^2_{data}} , \ 
+    c_{\text{out}}(t) = \frac{\sigma_{data}(t-\epsilon)}{\sqrt{\sigma_{data}^2 + t^2}}
+\end{align}
+which clearly satifies $c_{skip}(\epsilon)= 1$ and $c_{out}(\epsilon) = 0$. with $\sigma_{data} = 0.5$ and $\epsilon = 1e-4$. For training to obtain $x_{t+1}$ we used the Euler method as an ODE solver for on step with the CFM model. for the training process we chose a time step of $\Delta t = 0.01$.
+\begin{align}
+    x_{t+1} = x_t + 0.01 v_\vartheta(x(t),t)
+\end{align}
+Additionally, we used a linear trajectory similar to the one in CFM from noise to data. 
+\begin{align}
+    x(t) = (1-t)x_o + \epsilon t
+    \label{CM_trajek}
+\end{align}
+\subsubsection*{Training details}
+The CM must be trained for a significantly longer time than the CFM model to achieve competteiv results.We increase Epochs up to 1000 and 2000 Epochs. Due to the high noise loss, we choose a large batch size of 16384. The size of the CM is approximately the same as the CFM model. We quickly realized that transformers perform better than MLPs and will only continue further discussion with the transformer architecture. 
+
+We are able to trade of computation for sample qualtiy.  We examine this in the next section but we can already see in the plots that we can significantly improve the qualtity by iteratively calling the model. Sine we are fully flexible with this task we can examine multiple iterations and the best trade off between sample quality and speed. 
+
+For the multistep sampling we choosed a linear noise injetction meaning we hose the same linear trajetctoy same to \ref{CM_trajek} and choose für N Steps. Meaning that we we go with take eqaul distnace stept from noise to data.  
+
+Furthmore we implemented multiple setups with diffrent ode solver like HEUN or a diffrent trajectories. The framework with EULER and linear trajectories offered a stable sultion to the problem and we could not see any significant improvement with the other setups.
+
+\subsubsection*{Results}
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=6, width=\textwidth]{figures/CM+6/1d_hist_CMepoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+6/M_ll_epochs_0_CM.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+2Jets+20/deltaR_jl_jm_epoch_0.pdf}
+    \end{subfigure}
+    \hfill  
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+2Jets+20/M_ll_epochs_0_CM.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+3Jets/deltaR_jl_jm_epoch_0.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+3Jets/M_ll_epochs_0_CM.pdf}
+    \end{subfigure}
+    \caption{CM generated data for Z+1Jets (top), Z+2Jets (middle) and Z+3Jets (bottom) on 1Mil. events}
+\end{figure}
+\noindent
+
+We see that the Consitency models is able to generate proper kinematics. The Z resonance peak is slightly wider than in the CFM model and Data. All other correlations were also captured with precision hower the tails  deviates from the training data. The Plots of the Consitency models is generated with the mutlistep method with 7 Itersions because it show later this is the optimal trade off compuation and qualtiy. Singe Step generated data can be found in the appendix.. If we esxmae the more cahllening Dataset Z boson exklusiv with two and three jets. We can see the Consitency model is also able to generate proper kinematics. Note that we only see in the figure the most challenging recunstruced objects. The Output dimensions of all datasets can also be found in the appends and are already very percise. We See on Z+2 and Z+3 Jets that the $\Delta R_{j_1j_2}$ Still interpolates on the Hard cuttoff at $\Delta R_{j_1j_2} = 0.4$ and the model is not able to learn the sharp feature.   Since the CM is trained on the CFM and we used the same Preprocessing this error was expected. 
+
+Figure \ref{} shows an Example of the diffrence in Single step and Mutlistep with 7 Itersions. We see that the Single Step genartions is noiser and the feared are washed out resulting into a wider Z peak and bigger tails. The Mutlistep sampling is able to improve the sample qualtiy. We can see that the Z peak is sharper and the tails are reduced. 
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+2Jets+5/M_ll_epochs_0_CM.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[h]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/CM+2Jets+20/M_ll_epochs_0_CM.pdf}
+    \end{subfigure}
+    \caption{Diffrence in Mutlistep sampling vs Single step sampling for Consistency Model Z+2Jets}
+\end{figure}
+We are are interested in the trade off between sample qualtiy and speed. We are also intereted of the behaivor of this improvements and want to quantify the sample quality. therefore we evaulte in the next Chapter the sample qualtiy with diffrent metrics.
+
+
+\subsection{Wasserstein and Energy Metric}
+We calculate the Waterstein distance and energy distance for CFM and CM with 5 iterations and on $1.000.000$ Events. We calcluate the metrics on the rekonstruced Z resonanz peak. Due to the mutlistep sampling we are able to calcluate the Waterdistance and Energy metric on diffrent network iterations We choose 1,2,4,8,16,32 iterations and compare the results to the CFM model. We can see that the CM model is able to improve the sample quality with increasing iterations. 
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/metrikW.pdf}
+        \caption{Waterstein distnace Metric of Z+Jets CM compaired to CFM}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/metrikE.pdf}
+        \caption{Energy Metric of Z+Jets CM compaired to CFM}
+    \end{subfigure}
+\end{figure}
+
+\begin{table}[htbp]
+    \small
+    \centering
+    \begin{tabular}{l|c|ll|llll}
+    \hline
+    \textbf{1D Metrics} &                    & \multicolumn{2}{l|}{Z+1Jets Dataset ($\times 10^{-1}$)} & \multicolumn{2}{l}{Z+2Jets Dataset ($\times 10^{-1}$)} & \multicolumn{2}{l}{Z+3Jets Dataset ($\times 10^{-1}$)} \\ \hline
+    Model               & Network iter. & $W_{M_Z}$  $(\downarrow)$       &  $E_{M_z}(\downarrow)$         &  $W_{M_Z}$  $(\downarrow)$       &  $E_{M_z}(\downarrow)$              &     $W_{M_Z}$  $(\downarrow)$       &  $E_{M_z}(\downarrow)$              \\ \midrule
+    CFM                 & 68                 & 0.95 ± 0.07   & 0.20 ± 0.01 & 1.15 ± 0.08   & 0.20 ± 0.01 & 2.86 $\pm$ 0.25   & 0.41 $\pm 0.09$\\ \midrule
+    CM Single Step      & 1                  & 3.37 ± 0.18   & 0.62 ± 0.02 & 6.45 ± 0.10   & 1.27 ± 0.02 & 17.26 $\pm$ 0.31  & 3.49 $\pm$ 0.04  \\
+    CM Multistep        & 2                  & 2.87 ± 0.06   & 0.53 ± 0.02 & 5.58 ± 0.11   & 1.10 ± 0.02 & 16.48 $\pm$ 0.43  & 3.35 $\pm$ 0.05 \\
+    CM Multistep        & 4                  & 2.66 ± 0.15   & 0.38 ± 0.01 & 4.02 ± 0.15   & 0.67 ± 0.02 & 13.41 $\pm$ 0.29  & 2.74 $\pm$ 0.04 \\
+    CM Multistep        & 8                  & 3.14 ± 0.06   & 0.38 ± 0.01 & 3.66 ± 0.12   & 0.50 ± 0.01 & 11.41 $\pm$ 0.19  & 2.23 $\pm$ 0.04 \\
+    CM Multistep        & 16                 & 4.24 ± 0.14   & 0.56 ± 0.01 & 4.58 ± 0.10   & 0.62 ± 0.01 & 10.72 $\pm$ 0.20  & 1.87 $\pm$ 0.03 \\
+    CM Multistep        & 32                 & 5.78 ± 0.14   & 0.82 ± 0.01 & 6.66 ± 0.17   & 0.92 ± 0.02 & 10.53 $\pm$ 0.22  & 1.60 $\pm$ 0.03 \\      
+    \end{tabular}
+\end{table}
+Hower only up to $\sim 5-7 $Steps. This is due to build up of artifacts the more iterations we use. In theory the CM should convergece if the Sample iteratons $N \to \infty$ to the same samples as the CFM model. Since we are only interested in the speed up and effiency of the model this is not a problem.
+
+\subsection{Classifer Metric}
+1D metric can be a good first indicator of performance but they are not able to capture errors that are in hidden in the 1D histograms like false correlations. Therefore we train a classifer on samples from the generative network (CFM or CM) with label 0 and samples from the data distrbution (label 1) to use it as a better metric and diagnostic tool to find the failure modes of generative networks 
+
+The classifier model is a simple feedforward neural network with 5 hidden layers and 256 neurons each. We use the binary cross entropy loss and the ADAM optimizer. Overfitting is prevented by using dropout and early stopping.
+Overall hyperparamters can be found in fig. 
+
+The classifer is trained on all Datasets $Z+\{ 1,2,3\} \text{Jets}$ with the configrationts: $\{Data, CFM \}$ $\{Data, CM \}$ and $\{CFM, CM \}$. The last one is particularly intreesting because it test if the CFM and CM has diffrent failure modes. 
+
+We train the Classifer on the same observables as the genrator. Additionally we feed the classifer recunstruced objektics like $\Delta R_{ij}$ and $M_{ll}$ 
+\begin{align}
+    \{  p_{T,i}, \Delta \Phi_{i,i-1}, M_{i} \} \cup \{ \Delta R_{ij} \} \cup \{ M_{ll} \}   
+\end{align}
+After training the classifer we can use it to evaluate the performance of the generative network with the AUC score and ROC curved described in Chapter . To the test the classifer itself test if The classifier is able to extract the log likelihood ration and we can reweight the samples from the generative network:
+\begin{align}
+    w(x) = \frac{p_{data}}{p_{model}} = \frac{D(x)}{1-D(x)} \quad \text{with } D(x) = \frac{p_{data}}{p_{data}+ p_{model}} 
+\end{align}
+with the assumption is that the classifier D(x) learns the density ratio. 
+\subsubsection*{Z+3Jets}
+
+We look in detail at the classifer trained on the CM model with Z+3Jets wich is the most challenging dataset and has the most intresting failure modes. The other datasets are not shown here but can be found in the appendix and the overall results are summarized in the table and in the figure 
+
+\begin{figure}[H]
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CFM+3J/roc_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CFM+3J/weights_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CFM+3J/weights_curvelog.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+1+3J/roc_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+1+3J/weights_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+1+3J/weights_curvelog.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+10+3J/roc_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+10+3J/weights_curve.pdf}
+    \end{subfigure}
+    \begin{subfigure}[h]{0.33\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer/CM+10+3J/weights_curvelog.pdf}
+    \end{subfigure}
+\end{figure}
+The CFM model is genereates Z+3Jets still with high precssion. the Z resonanz peak is slightly wider and we still have the flase interpolation in the $\Delta R_{ij}$ distribution. Since the other distrbution are still pricsely captured we the AUC score is still to close to a diagonal line with an Score of $0.549$ indicating a good perfromance. The weights are peaked around one with a smalls tails. this is due the known errors: $\Delta R_{ij}$ and the sharp Z peak.
+
+In contrast to that we can see the behaivor of the classifer trained on the CM model with Z+3Jets with one step generation. he ROC curve is far from the diagonal line and the AUC score is closre to 1 with an AUC score of $0.6.21$. This is a good indicator that the generative model is not able to capture the data distribution. The weights have now 2 peaks around one and significant tails indicating some deviations from the data distribution and worse sample quality. This is mostly due to the washed out features in the kinematic distributions: $\Delta R_{ij}$ and $M_{ll}$ 
+
+Perfommring a mulitple step sampling with 10 iterations increases the sameple quality. The weights are now peaked around one and the tails are reduced. The AUC score is now $0.587$ and the ROC curve is closer to the diagonal line. This is a good indicator that the sample quality is improved. 
+\subsection*{Reweighted CM Samples}
+We utilize the Classifer weights to reweight the samples from the CM model. We can see that the reweighted samples are now closer to the data distribution. The Z peak is sharper and the tails are reduced. The $\Delta R_{ij}$ distribution is now also better captured. Making the gnerator samples even more precise
+
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=5, width=\textwidth]{figures/evaluation_plots1J.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=10, width=\textwidth]{figures/evaluation_plots1J.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=4, width=\textwidth]{figures/evaluation_plots2.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=3, width=\textwidth]{figures/evaluation_plots2.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=4, width=\textwidth]{figures/evaluation_plots3J.pdf}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=3, width=\textwidth]{figures/evaluation_plots3J.pdf}
+    \end{subfigure}
+\end{figure}
+%Phase-space regions where the generator is overestimating the density lead to tails on the left side of the weight distribution $w << 1$ and regions where it is overestimating will lead to tails on the right side of the distribution $w >> 1$. For instance, a missed tail will result in large weights, whereas in a case where the network interpolates through a phase-space boundary there will be weights close to zero. A smoothed out peak leads to low weights $w < 1$ in phase-space regions close to the peak, and to weights $w > 1$ further away from the peak. a more rigours way is that we look how many time the ODE solver called the "CFM model" and compair this to the  CM model with diffrent iterations. For a good generative model the distribution of these weights will be peaked close to one.
+%------------------------------------------------------------
+
+\subsection*{Performance and Comparisons}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/classifer.pdf}
+        \caption{AUC Score of all trained Models against the number of Network Iterations}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[page=1, width=\textwidth]{figures/AUC_class.pdf}
+        \caption{AUC Score of all trained Models against the Sample Time} 
+    \end{subfigure}
+    \label{performance}
+\end{figure}
+
+\begin{table}[H]
+    \small
+    \centering
+    \caption{AUC and Generation Time for different Jet multiplicities}
+    \begin{tabular}{c|c|c|c|c|c|c|c} 
+        \hline
+        \textbf{Classifer Metrics}   & &\multicolumn{2}{c|}{Dataset Z+1J} & \multicolumn{2}{c}{Dataset Z+2J} & \multicolumn{2}{c}{Dataset Z+3J} \\ \hline
+        & Network iterations& AUC   & GEN TIME & AUC   & GEN TIME & AUC    & GEN TIME \\ \hline
+    CFM & (68, 62, 60) &0.561 & 496.19   & 0.53  & 716      & 0.5515 & 846      \\ \midrule
+    CM Single Step   & 1&0.561 & 7.8      & 0.558 & 11.6     & 0.641  & 15       \\ 
+    CM Multistep   & 2&0.552 & 15.6     & 0.552 & 23.1     & 0.6205 & 32       \\ 
+    CM Multistep   & 3&0.542 & 31.2     & 0.54  & 46.3     & 0.592  & 62       \\ 
+    CM Multistep   & 8&0.538 & 62.4     & 0.538 & 92.173   & 0.5945 & 124      \\ 
+    CM Multistep  & 16&   -   &  -      & 0.539 & 184.5    & 0.583  & 248      \\ 
+    \end{tabular}
+    \end{table}
+    
+
+In Figure \ref{performance} and \ref{performanceTable} we can examine the overall AUC performance of Consistency  and Conditional flowmatching Models and there . WE not only include a estimate of the Sample time of 300.000 Samples but look at the Network evaluations. For the Consistency models the number of Iterations is flexible and we can do mulitple plots with diffrent Iteratons. We see that the Speedup faktor is almost linear with the number of Iterations raning from 5 to 60 Times. 
+
+
+For the Conditional flow matching we meassured how many time the ODE solver called the CFM model and compair this to the CM model with diffrent iterations. Note that its not possible to use fast ODE settting to improve the CFM generation speed. We Additionally tested this with  an ODE solver with lower precision but the AUC score was for $Z+1JEts CFM$ Above 6.5 at 32 Netowrj iterstions. Meaning a speedup just with the ODE solver is not possible.
+
+We see that for Z+1 And Z+2 Jets the CM is almost within the errorbars of the CFM. We conclude that a CM ist with 6-7 is Therefore optimal to CFM and has a speedup of 10 Times the best trade of for speed and qualtiy. 
+
+For Z+3 Jets the CM does have a higher AUC sorce. We see also linear increase but we conclude that the optimal hyperparameters is still not found and probly a suphisticated ODE solver setup a diffrent trajectory or a diffrent network architecture could improve the sample qualtiy .
+
+
+\newpage \section{Conclusion and Outlook}
+
+As the Large Hadron Collider enters a new phase of precision measurements, the need for fast and precise simulations is critical to handle the vast amounts of data generated. Machine learning (ML) techniques offer a promising avenue for improving the analysis at every stage of data processing at the LHC.
+
+In this thesis, we implemented an event generation model for LHC events using both a Conditional Flowmatching Model (CFM) and Consistency Models (CM),with a Transformer-based architecture. The goal was to accelerate event generation while maintaining high-quality samples. Our results show that Consistency Models improved sampling speed by a factor of 5 to 60, depending on the number of iterations. The optimal configuration achieved a 7-step iteration, resulting in a sampling speed improvement of around 10 times compared to CFM, while maintaining a similar area under the curve (AUC). A trained classifier was used to identify failure modes of the generative models, providing an effective comparison of their performances.
+
+We conclude that Consistency Models are powerful tools for accelerating simulations in score-based diffusion models at the LHC. With the rapid advancements in machine learning applications within particle physics, it is inevitable that ML will become an indispensable tool for future high-luminosity LHC experiments.
+
+Since the Consitency models does already perfrome already well with the same hyperparameters as the CFM. CM offers a esay distrallion taks.  
+
+However, during training, we observed that Consistency Models require significantly longer training times. This is a known limitation, as discussed in the literature, where several papers have proposed methods to mitigate the issue by adjusting the training algorithms for faster convergence \cite{geng2024consistency, wang2024phased}. Future work in this area could explore these improved techniques to further optimize training efficiency.
+
+Additionally, the performance of the Z+3 dataset highlighted the current limitations of our Consistency Model implementation. We believe that with a more sophisticated setup, particularly beyond the linear trajectory and Euler method employed here, we could improve the sample quality. Exploring alternative numerical methods and trajectories is therefore a promising direction for future research.
+
+Finally, event generation is just the first step. Future work could also investigate the implementation of conditional generative models, which would allow for more fine-tuned and targeted event simulations. Adjusting the Network architecture to allow CM to solver inverse problems is also intresing. Consitency models paper already suggest a training task that does not need the CFM as teacher model. These advancements would further enhance the applicability of machine learning to particle physics, contributing to more efficient and accurate simulations at the LHC.
+

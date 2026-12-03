@@ -1,0 +1,359 @@
+\newpage
+
+\section{Novel Generative Networks}\label{Novel Generative Networks}
+
+Generative models are a class of deep learning algorithms designed to estimate and sampling from an unknown data distribution. A generative model learns the underlying patterns and features of the data in order to generate new similar data. In general we use a known prior density $p_{latent}$, such as a multidimensional Gaussian distribution, from which we can sample and reshape it to a more complicated distribution $p_{data}$:
+\begin{align}
+    r \sim p_{latent}(r)  \to f_\vartheta(r) \approx p_{data}(x) 
+\end{align}
+Since we have no labels or truth information about the training data, generative network training is considered unsupervised. The most common generative models are Variational Autoencoders (VAE), Generative Adversarial Networks (GAN), Invertible Neural Networks (INN), and Diffusion models. In this chapter, we will focus on Conditional Flow Matching and Consistency Models.
+\subsection{Conditional Flow Matching}
+%\begin{figure}[h]
+%    \centering
+%    \includegraphics[width=1\textwidth]{figures/CFMtoy.png}
+%    \caption{Conditional Flow Matching}
+%    \label{fig:CFMtoy}
+%\end{figure}
+%\noindent
+
+The notion of Conditional Flow Matching (CFM) is to use continuous time evolution from noise, such as a Gaussian distribution, to a data distribution via an ordinary differential equation (ODE) \cite{lipman2022flow} \cite{butter2023jet}. Its dynamics are analogous to fluid dynamics (hence the term "velocity field"), describing the process of flowing from an initial state to a target distribution. We construct a vector field that represents the flow from latent space, e.g., pure noise, to data space through an ordinary differential equation.
+
+\begin{definition}\textbf{Velocity Field} \\
+let $x = (x^1,...,x^d)\in \mathbb{R}^d$ the datapoints in the d dimensional dataspace.
+let $v:[0,1]\times R^d \to R^d$ be a time dependent vector field and the mapping $x(t):[0,1]\times R^d \to R^d$ 
+\begin{align}
+    \frac{dx(t)}{dt} &= v(x(t),t) \quad \\
+     x(t=0) &= x_{data}
+     \label{cfmode}
+\end{align}
+\end{definition}
+Later we will see that $v(x(t), t)$ is exactly our Neural Network predicting the velocity field and allowing the generation of new data by solving the ODE from $t=1$ to $t=0$.
+The velocity field obeying eq \ref{cfmode} is equivalent to a probability density $p(x,t)$ solving eq \ref{cfmcontium} by using the continuum equation:
+
+\begin{align}
+    \frac{\partial p(x,t)}{\partial t} + \nabla_x  [p(x,t)v(x,t)] = 0
+    \label{cfmcontium}
+\end{align}
+\textit{Proof in Appendix A \ref{PROOF1}} \\
+Again, in analogy to fluid dynamics, this means that instead of looking at the dynamics of individual data points in the data space, it's equivalent to solving the dynamics of the probability density. This is important because it allows us to use multiple samples to estimate the velocity field that generates the probability density
+\\
+\newline
+We choose a Gaussian distrbution to sample from $(t=1)$ and define the endpoint $(t=0)$ as datapoint. The CFM model has therefore follwoing boadry conditions:
+\begin{align}
+p(x, t) \rightarrow 
+\begin{cases} 
+p_{\text{data}}(x) & \text{with }t \rightarrow 0 \\
+p_{\text{latent}}(x) = \mathcal{N}(x; 0, 1) & \text{with } t \rightarrow 1 
+\end{cases}
+\label{cfmboandry}
+\end{align}
+Since we have chosen a Gaussian distribution, we can define a path from data to a Gaussian distribution using a linear trajectory. We define a time evolution from the phase space $x(t=0)$ (Data) to $x(t=1)$ (Noise) as:
+\begin{align}
+    x(t|x_0) = (1-t)x_0 + t \epsilon \rightarrow  \begin{cases} x_0 \quad t \to 0  \\ \epsilon \sim \mathcal{N} t \to 1 \end{cases}
+    \label{cfmtrajek}
+\end{align}
+we can therefore generate $x(x,t|x_0)$ by sampling 
+\begin{equation}
+    p(x,t|x_0) = \mathcal{N}(x;(1-t)x_0,t)
+\end{equation}
+it fullfills by construction the boadry condition of eq \ref{cfmboandry}
+\begin{align}
+    p(x, 0) &= \int dx_0 \, p(x, 0 | x_0) \, p_{\text{data}}(x_0) = \int dx_0 \, \delta(x - x_0) \, p_{\text{data}}(x_0) = p_{\text{data}}(x), \\
+    p(x, 1) &= \int dx_0 \, p(x, 1 | x_0) \, p_{\text{data}}(x_0) = \mathcal{N}(x; 0, 1) \int dx_0 \, p_{\text{data}}(x_0) = \mathcal{N}(x; 0, 1).
+\end{align}
+we can obtain the velocity field by combining eq \ref{cfmtrajek} and eq \ref{cfmode}
+\begin{align}
+    v(x(t|x_0), t|x_0) = \frac{d}{dt}[(1-t)x_0 + t \epsilon] = -x + \epsilon
+\end{align} 
+We know that this velocity field solves the conitium equation for $p(x,t|x_0)$ by construction. From the contium equation we can derive uncondionat vectorfield
+\begin{align}
+    \frac{\partial p(x, t)}{\partial t} &= \int dx_0 \frac{\partial p(x, t | x_0)}{\partial t} p_{\text{data}}(x_0) \nonumber \\
+    &= - \int dx_0 \, \nabla_x [\mathbf{v}(x, t | x_0) p(x, t | x_0)] p_{\text{data}}(x_0) \nonumber \\
+    &= -\nabla_x \left[ p(x, t) \int dx_0 \frac{\mathbf{v}(x, t | x_0) p(x, t | x_0) p_{\text{data}}(x_0)}{p(x, t)} \right] \nonumber \\
+    &= -\nabla_x \left[ p(x, t) \mathbf{v}(x, t) \right], \tag{32}
+\end{align}
+by defining the velocity field as
+\begin{align}
+    \mathbf{v}(x, t) &= \int dx_0 \frac{\mathbf{v}(x, t | x_0) p(x, t | x_0) p_{\text{data}}(x_0)}{p(x, t)}. \tag{33}
+\end{align}
+The difference is that the conditional vector field represents a trajectory of samples from the latent space to the phase space, while the unconditional vector field represents the trajectory of the proability density from $p_data$ to the latent space. Most importantly, we showed that it is possible to estimate the velocity field  that genertes the probability density by using multiple samples from the data distribution.
+\subsubsection*{Training}
+Encoding the velocity field in a NN is a simple regession task $v_\vartheta = v$. Therefore we use the Mean squared error as loss (MSE) as loss function:
+\begin{align}
+    \mathcal{L}_{FM} =   \mathbb{E} [(v_\vartheta(x,t) - v(x,t))^2]
+\end{align}
+However, the unconditional vector field is not tractable. We use our previous result that the loss of the conditional vector field is the same (up to a constant), and can rewrite the Flowmatching loss to the conditional flowmatching loss:
+\begin{align}
+    \mathcal{L}_{CFM} =   \mathbb{E} [(v_\vartheta(x(t|x_0),t) - \frac{d}{dt}x(t|x_0))^2] =  \mathbb{E} [(v_\vartheta((1-t)x_0 + t\epsilon,t) - (\epsilon -x_0))^2]
+\end{align}
+A full train Protokoll is consitest of first drawing a sample $t \sim U(0,1)$ from a uniform distribution, a random data point $x \sim D$ and a random noise vector $\epsilon \sim \mathcal{N}$ we calculate a point on the linear trajectory $x(t)$  Next, we compute the vector field by taking the derivative of the trajectory and compare it to the vector field obtained from the neural network. The quadratic deviation between these two is our loss function.We repeat this process until the loss converges. This algorithm is illustrated in figure \ref{CFMalgo} and more details can be found in the psydo code \ref{psydocfmtrain}.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/cfmalgo.png}
+    \caption{Conditional Flow Matching}
+    \label{CFMalgo}
+\end{figure}
+
+\subsubsection*{Sampling}
+
+A well trained model We can generate new samples by solving the ODE from $t=1$ to $t=0$. We start by drawing a sample from the latent distrbution $x_1 \sim p_ {latent} = \mathcal{N}$ and calculate its time evolution by numerically solving the ODE backwards in time from $t=1$ to $t=0$.  
+\begin{align}
+    x_0 = x_1 - \int_{0}^{1} v_{\vartheta}(x(t), t) dt
+\end{align}
+this is an increaby powerful methods because it allows us to use advanced ODE solver to generate new samples.  surpasing most generative models in terms of sample quality and speed. for example the Euler method aprroximates the ODE solution by updating the state of a system at discrete time steps taking only the current state into account:
+\begin{align}
+    x_{n+1} = x_n + \Delta t v_\vartheta (x_n, t_n)
+\end{align}
+Where $\Delta t$ is a small time step (e.g $\Delta t = 0.01$). We use significantly more advanced ODE solvers. What's important here is that the network is repeatedly used to obtain a final solution. 
+%https://vinairesearch.github.io/LFM/
+
+\begin{minipage}[t]{0.5\textwidth}
+    \begin{algorithm}[H]
+        \caption{CFM training}
+        \begin{algorithmic}
+        \State{\textbf{Input:}} dataset D, initial model parameter $\vartheta$, learning rate $\eta$, Neural Network NN 
+        \Repeat 
+        \State Sample $x \sim D$, $t \sim U(0,1) $  and $\epsilon \sim \mathcal{N}$
+        \State $x(t) = (1-t)x + t\epsilon$
+        \State $v(t) = -x + \epsilon$
+        \State $v_{\vartheta} = \text{NN}(x_t, t)$
+        \State $L = \text{MSE}(v_{\vartheta}, v_t)$
+        \State Update $\vartheta \leftarrow \vartheta - \eta \nabla_{\vartheta} L$
+        \Until Convergence
+        \end{algorithmic}
+        \label{psydocfmtrain}
+    \end{algorithm}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.5\textwidth}
+    \begin{algorithm}[H]
+        \caption{CFM Sampling}
+        \begin{algorithmic}
+        \State{\textbf{Input:}} CFM Model $v_\vartheta(\cdot, \cdot)$
+        
+        \State Sample $x(t) \sim \mathcal{N}$, $t = 1 $ 
+        \State $x(t=0)= \text{solveODE}(v_{\vartheta}, x(t), t(1\to 0))$
+        
+        \State{\textbf{Output:}} $x(t=0)$
+        \end{algorithmic}
+    \end{algorithm}
+\end{minipage}
+
+\subsection{Consistency Models}
+
+\subsubsection*{Overview}
+Diffusion models are state-of-the-art in generation tasks but depent iteratively sampling process that causes
+slow generation. This is particularly limiting for real-time applications and when generating a large number of samples. To solve this problem, we aim to use Consistency Models, a new family of generative models capable of producing high-quality samples in a single step. They are, by design, one-step generators but can perform multi-step sampling, trading off sample quality for speed. Consistency Models are trained through a distillation task, meaning they use another model as a "teacher" and attempt to achieve similar quality \cite{song2023consistency} ,\cite{song2023improved}. 
+
+\subsubsection*{Architecture}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/scheme.jpg}
+    \caption{Consistency Model}
+    \label{fig:CM}
+\end{figure}
+
+\begin{definition}\textbf{Consistency Function} \\
+    Given a solution trajectory \(x(t)\) of an ODE where \(x(0) = x_{\text{data}}\) and \(x(1) = x_{\text{latent}}\), the consistency function \(f\) is defined as:
+    \begin{align}
+        f:(x_t,t) &\to x_{\text{data}} \\
+        f(x(t),t) &= f(x(t'),t') \quad \forall t, t' \in [0,1]
+    \end{align}
+\end{definition}
+A consistency function has the property of \textit{self-consistency}, meaning that for any pair of \((x_t, t)\) and \((x_{t'}, t')\) on the same ODE solution of trajectory , the function returns the same consistent output: \(f(x(t),t) = f(x(t'),t')\). Additionally, the boundary condition \(f(x_0, 0) = x_0\) must be satisfied. The idea is illstruated in fig \ref{fig:CM}: for any solution trajectory .The goal is to train a model \(f_{\vartheta}\) that approximates this consistency function by enforcing the self-consistency property:
+\begin{align}
+    f_{\vartheta} \approx f
+\end{align}
+The boundary condition is crucial for training because it allows us to approximate the trajectory solution from \(t = 0\) to \(t = 1\). To address potential trivial solutions \(f = 0\), we use a parameterization:
+\begin{align}
+    f_\vartheta(x(t),t) = \begin{cases} 
+    x & \text{for } t = 0 \\ 
+    F_\vartheta(x(t),t) & \text{for } t \in (0,T) 
+    \end{cases}
+\end{align}
+For numerical stability, we use a small \(\epsilon\) instead of 0 (e.g., \(\epsilon = 10^{-3}\)). Alternatively, we use a skip connection:
+\begin{align}
+    f_\vartheta = c_{\text{skip}}(t)x + c_{\text{out}}(t) F_{\vartheta}(x(t),t)
+\end{align}
+where \(c_{\text{skip}}\) and \(c_{\text{out}}\) are differentiable functions such that \(c_{\text{skip}}(0) = 1\) and \(c_{\text{out}}(0) = 0\), fulfilling the boundary conditions. We adopt the second parameterization in our experiments. 
+
+For the model architecture, we are not constrained, and we can utilize existing neural network architectures such as ResNet ,U-Net, Fully connected layers or Transformers.
+
+\subsubsection*{Training Consistency Models via Distillation}
+The distillation method for training consistency models is based on training with a pre-trained diffusion model. In practice, we use a Conditional Flow Matching model $v_{\vartheta}(x_t,t)$ as the "teacher" model. In contrast to Conditional Flow Matching, where we train a time-dependent velocity field that solves the ODE (\ref{cfmode}), the consistency models try to directly learn the solution trajectories as a function that maps $f(x_t,t) \to x_0$ in a single step. This means that the overall training goal is to approximate the consistency function by enforcing the self-consistency property $f(x(t),t) = f(x(t'),t')$ by first obtaining two points on the trajectory and then use a regression task. Similar to Conditional Flow Matching, we use a linear trajectory from noise to data:
+\begin{align}
+    x(t|x_0) = (1-t)x_0 + t \epsilon \rightarrow  \begin{cases} 
+    x_0, & t \to 0  \\ 
+    \epsilon \sim \mathcal{N}(0, 1), & t \to 1 
+    \end{cases}
+    \label{cmtrajek}
+\end{align}
+$x(t)$ is directly obtained by sampling from
+\begin{equation}
+    p(x,t|x_0) = \mathcal{N}(x;(1-t)x_0,t)
+\end{equation}
+In addition to that, we can obtain an accurate estimate of the next point on the trajectory $x(t+\Delta t)$ by running one discretization step of a numerical ODE solver:
+\begin{align}
+    x(t+\Delta t) = x(t) + h \phi (x(t),t , v_\theta)
+\end{align}
+where $h$ is the small discretization step size and $v_\theta$ is the pre-trained model. For example, when using an Euler solver, we use the formula:
+\begin{align}
+    x(t+\Delta t) = x(t) + \Delta t \, v_{\vartheta}(x_t, t)
+\end{align}
+We train the consistency model by minimizing its output differences on the self consitency pairs $(x(t),t)$ and $(x(t+\Delta t), t+ \Delta t)$. This motivates our following consistency distillation loss for training consistency models.
+\begin{definition}\textbf{Consistency Distillation Loss}
+\begin{align}
+    \mathcal{L}_{CD}(\theta) := \mathbb{E}\left[d\left(\mathbf{f}_\theta(\mathbf{x}_{t_{n+1}}, t_{n+1}) - \mathbf{f}_{\theta}({\mathbf{x}}_{t_n}, t_n)\right)\right]
+\end{align}
+\end{definition}
+A full training protocol is illustrated in Figure \ref{fig:CM_algo}. It consists of first drawing a sample $t \sim U(0,1)$ from a uniform distribution, a data sample $x \sim D$, and a random noise vector $\epsilon \sim  \mathcal{N} (0,1)$. We then calculate a point along the linear trajectory $x(t)$. Next, we compute an estimate of the next point on the trajectory $x(t+\Delta t)$ using the pre-trained model by running one discretization step of an ODE solver. We then compare the output of the neural network on the pair $(x(t),t)$ with the output on the pair $(x(t+\Delta t),t+\Delta t)$ and calculate the loss function. We repeat this process until the loss converges. More details can be found in the pseudocode \ref{CMpsydo}.
+
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/CMalgo.png}
+    \caption{Consistency model training algorithm}
+    \label{fig:CM_algo}
+\end{figure}
+
+
+\subsubsection*{Sampling}
+A well-trained CM model can generate new samples by drawing from the latent distribution $r \sim p_{latent}$  and passing it through the network. The sampling quality can be improved by using a multi-step sampling method: The mulitple step samling starts by sampling a point $x \sim mathcalc{N}(0,1)$  and passing it through the network like the single step iterations. Next, we inject noise, depending on the number of iterations, into this output via $x(t) = (1-t)x + \epsilon t$ and pass it again through the network. With each iteration, we inject progressively less noise. We repeat this process until we reach the desired number of iterations. The advantages are: (i) we can adjust the speed after training the network, and (ii) we have the flexibility to trade off computation time for sample quality. Details of this algorithm can be found in the pseudo code \ref{CMpsydo}.
+
+
+\begin{minipage}[t]{0.5\textwidth}
+\begin{algorithm}[H]
+    \caption{Consistency Distillation (CD)}
+    \begin{algorithmic}
+    \State{\textbf{Input}} dataset $\mathcal{D}$, initial model parameter $\theta$, learning rate $\eta$, ODE solver $\Phi(\cdot, \cdot; \phi)$, $d(\cdot, \cdot)$, $\lambda(\cdot)$, and $\mu$
+    $\theta^- \leftarrow \theta$\;
+    \Repeat 
+    \State Sample $\mathbf{x} \sim \mathcal{D}$ and $n \sim \mathcal{U}[[1, N-1]]$
+    \State Sample $\mathbf{x}_{t_{n+1}} \sim \mathcal{N}(\mathbf{x}; t_{n+1}^2 I)$
+    \State  $\hat{\mathbf{x}}^{\Phi}_{t_n} \leftarrow \mathbf{x}_{t_{n+1}} + (t_n - t_{n+1})\Phi(\mathbf{x}_{t_{n+1}}, t_{n+1}; \phi)$
+    \State $\mathcal{L}(\theta, \theta^-; \phi) \leftarrow  \newline  \ \lambda(t_n) d(f_{\theta}(\mathbf{x}_{t_{n+1}}, t_{n+1}), f_{\theta^-}(\hat{\mathbf{x}}^{\Phi}_{t_n}, t_n))$
+    \State  $\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}(\theta, \theta^-; \phi)$ 
+    \State $\theta^- \leftarrow \text{stopgrad}(\mu \theta^- + (1 - \mu)\theta)$
+    
+    \Until{Convergence}
+
+    \end{algorithmic}
+\end{algorithm}
+\end{minipage}
+\begin{minipage}[t]{0.5\textwidth}
+    \begin{algorithm}[H]
+        \caption{Multistep Consistency Sampling}
+        \begin{algorithmic}
+            \State{\textbf{Input:}} Consistency Model, squence of timepoints $t_1, t_2, ... t_n$, 
+            \State Sample $x(t_n) \sim \mathcal{N}, t = 0$
+            \For{$n=1$ to $N-1$}
+            \State sample $\epsilon \sim \mathcal{N}(0,I)$
+            \State t = t + 1/N 
+            \State $x(t_{n+1}) = (1-t)x + x \epsilon$
+            \State $x = f_\vartheta(x(t),t)$
+            \EndFor
+            \State{\textbf{Output:}} $x$
+        \end{algorithmic}
+        \label{CMpsydo}
+    \end{algorithm}
+\end{minipage}
+
+
+
+    
+
+
+\subsection{Limitations of Generative Networks}
+A trained generative network can have multiple failure modes:
+\begin{itemize}
+    \item Incorrectly learned phase space boundaries
+    \item Under- or overpopulated tails in the distribution
+    \item Washed-out features
+\end{itemize}
+Typically, generative networks have specific problems, such as difficulty learning hard edges, like a cutoffs in the data or a sharp peak in a resonance curve of some Particle physics Event.  
+To evaluate the generative quality, we first introduce a set of metrics to assess the performance of generative models. However, some problematic features can sometimes be hidden in complex correlations and are invisible when looking at 1-dimensional histograms. Therefore, we not only use metrics but also employ a classifier that learns to distinguish generated data from real data through supervised learning task  as a performance metric and diagnostic tool.
+
+
+\subsubsection{1D Metrics}
+a straight forward benchmark to compair distributions is to measure the diffrence in 1 dimenional histograms between the true and generated data. We can use the Wasserstein distance, the energy distance: 
+\begin{definition}
+    \textbf{Wasserstein distance} \\
+    Given two 1D probability mass functions, \(u\) and \(v\), the Wasserstein distance between the distributions is:
+    \begin{equation}
+    l_1(u, v) = \inf_{\pi \in \Gamma(u, v)} \int_{\mathbb{R} \times \mathbb{R}} |x - y| d \pi(x, y)
+    \end{equation}
+    where $ \Gamma(u, v) $ is the set of (probability) distributions on $\mathbb{R} \times \mathbb{R}$ whose marginals are $u$ and $ v $ on the first and second factors respectively. For a given value $ x $, $ u(x)$ gives the probability of $u$ at position $x$ and the same for $v(x)$. If \(U\) and \(V\) are the respective CDFs of \(u\) and \(v\), this distance also equals to:
+    \begin{equation}
+    l_1(u, v) = \int_{-\infty}^{+\infty} |U - V|
+    \end{equation}
+\end{definition}
+
+\begin{definition}
+    \textbf{Energy distance} \\
+    The energy distance between two one dimensinonal distributions $u$ and $v$ equals to 
+    \begin{equation}
+        D(u,v) = \sqrt{2} l_2(u,v) = \left( 2 \int_\infty^\infty (u-v)^2  \right)^{\frac{1}{2}}
+    \end{equation}
+\end{definition}
+    
+
+    
+\subsubsection{Classifer metric}
+Neural network classiﬁers are usually trained on the BCE Loss:
+\begin{align}
+    \mathcal{L} = \left\langle -\log D(x) \right\rangle_{x \sim p_1} + \left\langle -\log \left( 1 - D(x) \right) \right\rangle_{x \sim p_2}
+\end{align}
+where $p_1$ and $p_2$ p2 are the two distributions to be classiﬁed and $D(x) \in [0, 1]$ is the the neural
+network prediction ($D(x)=0 \to p_1$ and $D(x)=1 \to p_2$).  A perfectly trained model would minimises this loss. we can derive an
+expression for the output D(x) of a perfectly trained network depending on p1, p2 by varying the loss function with respect to D(x) and setting it to zero. $\frac{\delta \mathcal{L}}{\delta D} = 0$
+\begin{align}
+    D(x) = \frac{p_1(x)}{p_1(x) + p_2(x)}  
+\end{align}
+we can rewrite this solution as an estimate of the likelihood ratio
+\begin{align}
+    t_{LR} = \frac{p_1}{p_2} = \frac{D(x)}{1-D(x)}
+\end{align}
+This is a powerful result because it shows that a perfectly trained classiﬁer can be used to estimate the likelihood ratio between two distributions meaning we are able to reweight the one distrbution p1 into the other p2 by using the likelihood ratio.
+\begin{align}
+    p_1 = p_2 \frac{D(x)}{1-D(x)}
+\end{align}
+We use this property as a diagnostic tool to see if the classifer is able to distinguish between the two distributions and actually learns the likelihood ratio. Hower in realtiy the classifer is not able to learn the likelihood ratio perfectly and the reweighted distribution is just an approximation the traget distribution. 
+\subsubsection*{Receiver Operating Characteristic (ROC) Curve}
+The Receiver Operating Characteristic (ROC) curve is commonly used to evaluate the performance of binary classifiers. It plots the True Positive Rate (TPR) against the False Positive Rate (FPR), where these rates are defined as:
+\begin{align}
+    TPR = \frac{TP}{TP + FN} \quad FPR = \frac{FP}{FP + TN}
+\end{align}
+
+\begin{itemize}
+    \item \textbf{True Positive Rate (TPR)}: The proportion of correctly identified positive instances out of all actual positives.
+    \item \textbf{False Positive Rate (FPR)}: The proportion of incorrectly identified positive instances out of all actual negatives.
+\end{itemize}
+
+Where (TP) is True Positives, FP (False Positives), (TN)True Negatives and (FN) means False Negatives.
+
+To illustrate the idea: a classifier that perfectly distinguishes all inputs would have a TPR of 1 and an FPR of 0, resulting in a constant line that runs from (0,0) to (1,1). In contrast, an  random guessing (50/50) classifier would produce a diagonal line from (0,0) to (1,1), as the TPR would be directly proportional to the FPR.
+
+The ROC curve is particularly useful for comparing the performance of different generative models. A well-trained generative model produces data that closely resembles real data, so when a classifier is trained to distinguish between real and generated data, a perfect generative model would cause the classifier to perform no better than random guessing, resulting in a ROC curve close to the diagonal (i.e., an Area Under the Curve (AUC) of 0.5).
+
+On the other hand, if the generative model produces data that is easily distinguishable from real data, the classifier will perform better, resulting in a ROC curve farther from the diagonal, with an AUC closer to 1.
+
+The performance of a generative model can be quantified using the AUC of the ROC curve, which ranges from 0 to 1. An AUC of 0.5 indicates no discriminative ability (random guessing) of  the classifer, while an AUC of 1 indicates perfect discrimination. Meaning a AUC close to 0.5 suggests a good gernerative model performance.
+
+However, reducing performance to a single value like the AUC can oversimplify the model’s behavior. Therefore, in addition to the AUC, we also examine the ROC curve itself as a diagnostic tool, which can highlight potential issues such as outliers or specific regions where the model underperforms.
+
+\subsection{Related literature}
+\subsubsection*{Destillation techniques}
+There are other mulitple destillation techniques that aim to  simplify sampling from a trained model by fine-tuning or training a new model to produce samples with fewer function evaluations. 
+
+In Bespoke Solvers for generative flow models is introduce a framework to create custom ODE solvers that are optimized for a specific trained model \cite{shaul2023bespoke}. In short these solvers are designed to be consistent and parameter-efficient, meaning they require fewer parameters to achieve high-quality sampling. Hower the gain in speed is limited by the fact that the model still requires way more multiple function evaluations to generate a samples. 
+
+In Knowledge Distillation in Iterative Generative Models for Improved Sampling Speed
+Luhman  Luhman (2021)they directly regressed the trained models sample
+Distillation techniquesdirectly regressed the trained models samples via the follwoing los function \cite{luhman2021knowledge} 
+\begin{align}
+    \mathcal{L} = \left \langle D_{KL} (p_{teacher}(x_0|x_T), p_{student}(x_0|x_T)) \right \rangle_{x_T}
+\end{align}
+where $p_{teacher}$ and $p_{student}$ are the teacher and student models, respectively. However the teacher models requeires to be determinsitc and ist not able to multi step sampling trading compute for effiency. 
+
+In Diffusion Probabilistic Model Made Slim  \cite{he2022annotated} introduces a method for reducing the computational complexity of Diffusion Probabilistic Models (DPMs) while preserving their high image generation qualit

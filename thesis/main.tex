@@ -1,0 +1,132 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+%\usepackage[LGRgreek]{mathastext}
+\usepackage{graphicx}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{wrapfig}
+\usepackage{times}
+\usepackage{mdframed}
+\usepackage{xcolor}
+\usepackage{varwidth}
+\usepackage[top=2.5cm, left=3cm, right=3cm, bottom=4.0cm]{geometry}
+\usepackage[version=4]{mhchem}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{adjustbox}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+%\fancyhf{} 
+%\chead{\fancyplain{}{\textit{\leftmark}}} % Center: Chapter title
+\usepackage{pdfpages}
+\usepackage{pgffor}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{fourier}
+
+
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
+\newtheorem{definition}{Def.}
+\newtheorem{result}{Ergebnis}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
+\SetMathAlphabet{\mathcal}{bold}{OMS}{cmsy}{b}{n}
+
+
+\mdfdefinestyle{theoremstyle}{
+    backgroundcolor=black!3!white,
+    innertopmargin=10pt,
+    innerbottommargin=10pt,
+    linewidth=0,
+}
+
+%Bibliographie
+\usepackage{csquotes}
+\usepackage[
+backend     = biber,
+natbib      = true,
+style       = numeric,
+sorting     = nty,  % Use only this sorting
+citestyle   = numeric
+]{biblatex}
+\addbibresource{ref.bib}
+\renewcommand*{\mkbibcompletename}[1]{\textsc{#1}}
+
+\urlstyle{same} %keine Typwriterschrift für Links
+
+
+
+\surroundwithmdframed[style=theoremstyle]{definition}
+\surroundwithmdframed[style=theoremstyle]{result}
+
+
+\definecolor{links}{RGB}{140, 88, 69}
+\definecolor{caption}{RGB}{255, 245, 227}
+
+
+\usepackage[colorlinks,
+pdfpagelabels,
+pdfstartview = FitH,
+bookmarksopen = true,
+bookmarksnumbered = true,
+linkcolor = links,
+plainpages = false,
+hypertexnames = false,
+urlcolor = links,
+citecolor = links]{hyperref}
+
+%\captionsetup[wrapfigure]{box=colorbox,boxcolor=caption,slc=off}
+%\captionsetup[wraptable]{font=small,box=colorbox,boxcolor=caption,slc=off}
+
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\counterwithin{equation}{section}
+
+
+\title{Consistency Models for Rapid LHC Event Generation}
+\author{Hölzl Andreas}
+\date{01.08.2024}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+
+\begin{abstract}
+    In search of physcs beyond the standard model 
+Defussion models are State ot the are to generate LHC events 
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+
+\include{introduction.tex}
+
+\include{physics.tex}
+
+\include{machine_learning.tex}
+
+\include{CFMandCM.tex}
+
+\include{results.tex}
+
+\include{references.tex}
+
+\include{appendix}
+
+
+\end{document}
